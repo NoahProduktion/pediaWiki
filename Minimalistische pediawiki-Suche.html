@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pediawiki – Schlichte Leseansicht</title>
+    <style>
+        /* ==========================================================================
+           FARBVARIABLEN & SYSTEM-TYPOGRAFIE (OHNE EXTERNE SCHRIFTARTEN)
+           ========================================================================== */
+        :root {
+            --bg-color: #fafafa;
+            --surface-color: #ffffff;
+            --text-color: #1a1a1a;
+            --text-muted: #555555;
+            --border-color: #e2e2e2;
+            --accent-color: #1a56db;
+            --accent-hover: #1e40af;
+            --highlight-bg: #fef08a;
+            --highlight-text: #1a1a1a;
+            --code-bg: #f1f1f1;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: Georgia, "Times New Roman", Times, serif;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --surface-color: #1c1c1e;
+            --text-color: #e6e6e6;
+            --text-muted: #9ca3af;
+            --border-color: #2e2e32;
+            --accent-color: #60a5fa;
+            --accent-hover: #93c5fd;
+            --highlight-bg: #423d14;
+            --highlight-text: #fef08a;
+            --code-bg: #252528;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================================
+           LAYOUT & HEADER
+           ========================================================================== */
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 1.5rem 1.25rem 4rem 1.25rem;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            font-family: var(--font-serif);
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--text-color);
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            letter-spacing: -0.02em;
+        }
+
+        .brand:hover {
+            opacity: 0.8;
+        }
+
+        .theme-btn {
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.45rem 0.75rem;
+            font-size: 0.85rem;
+            font-family: var(--font-sans);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--text-muted);
+        }
+
+        /* Suchformular */
+        .search-form {
+            display: flex;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.65rem 0.9rem;
+            font-size: 1rem;
+            font-family: var(--font-sans);
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .search-btn {
+            padding: 0.65rem 1.2rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            font-family: var(--font-sans);
+            background-color: var(--text-color);
+            color: var(--bg-color);
+            border: 1px solid var(--text-color);
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            opacity: 0.88;
+        }
+
+        /* ==========================================================================
+           ANSICHTEN & ZUSTÄNDE
+           ========================================================================== */
+        .hidden {
+            display: none !important;
+        }
+
+        .welcome-box {
+            text-align: center;
+            padding: 3rem 0.5rem;
+        }
+
+        .welcome-box h1 {
+            font-family: var(--font-serif);
+            font-size: 2rem;
+            font-weight: 400;
+            margin: 0 0 0.75rem 0;
+        }
+
+        .welcome-box p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin: 0 auto 1.75rem auto;
+            max-width: 480px;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .suggestion-chip {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            border-radius: 999px;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .suggestion-chip:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        /* Status & Fehlerbox */
+        .status-box {
+            padding: 2rem 1rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .error-box {
+            padding: 1rem 1.25rem;
+            background-color: var(--surface-color);
+            border: 1px solid #dc2626;
+            color: var(--text-color);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ==========================================================================
+           SUCHERGEBNISSE
+           ========================================================================== */
+        .results-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.25rem;
+        }
+
+        .results-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .result-item {
+            padding: 1.1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .result-item:first-child {
+            padding-top: 0;
+        }
+
+        .result-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            color: inherit;
+        }
+
+        .result-title {
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin: 0 0 0.35rem 0;
+        }
+
+        .result-btn:hover .result-title {
+            text-decoration: underline;
+        }
+
+        .result-snippet {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.55;
+        }
+
+        .result-snippet .searchmatch {
+            background-color: var(--highlight-bg);
+            color: var(--highlight-text);
+            font-weight: 600;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* ==========================================================================
+           ARTIKELANSICHT (1:1 INHALTE IM SCHLICHTEN DESIGN)
+           ========================================================================== */
+        .article-nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .back-btn {
+            background: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.875rem;
+            font-family: var(--font-sans);
+            cursor: pointer;
+        }
+
+        .back-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .article-title {
+            font-family: var(--font-serif);
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.25;
+            margin: 0 0 1.5rem 0;
+            letter-spacing: -0.015em;
+        }
+
+        .article-body {
+            font-family: var(--font-serif);
+            font-size: 1.08rem;
+            line-height: 1.75;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .article-body p {
+            margin: 0 0 1.2rem 0;
+        }
+
+        .article-body h2 {
+            font-family: var(--font-sans);
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 2.25rem 0 0.85rem 0;
+            padding-bottom: 0.35rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .article-body h3 {
+            font-family: var(--font-sans);
+            font-size: 1.18rem;
+            font-weight: 600;
+            margin: 1.75rem 0 0.65rem 0;
+        }
+
+        .article-body h4,
+        .article-body h5 {
+            font-family: var(--font-sans);
+            font-size: 1.02rem;
+            font-weight: 600;
+            margin: 1.35rem 0 0.5rem 0;
+        }
+
+        .article-body a {
+            color: var(--accent-color);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+        }
+
+        .article-body a:hover {
+            border-bottom-color: var(--accent-color);
+        }
+
+        .article-body a.new {
+            color: var(--text-muted);
+            cursor: default;
+            border-bottom: none;
+        }
+
+        .article-body ul,
+        .article-body ol {
+            margin: 0 0 1.2rem 0;
+            padding-left: 1.5rem;
+        }
+
+        .article-body li {
+            margin-bottom: 0.35rem;
+        }
+
+        .article-body blockquote {
+            margin: 1.4rem 0;
+            padding-left: 1rem;
+            border-left: 3px solid var(--border-color);
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Bilder & Bildunterschriften */
+        .article-body figure,
+        .article-body .thumb {
+            margin: 1.5rem 0;
+            padding: 0.75rem;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+            max-width: 100%;
+        }
+
+        .article-body img {
+            max-width: 100%;
+            height: auto !important;
+            display: block;
+            margin: 0 auto 0.5rem auto;
+            border-radius: 4px;
+        }
+
+        .article-body figure img:only-child,
+        .article-body p img {
+            margin-bottom: 0;
+        }
+
+        .article-body figcaption,
+        .article-body .thumbcaption {
+            margin-top: 0.45rem;
+        }
+
+        /* Galerien */
+        .article-body ul.gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 0.85rem;
+            list-style: none;
+            padding-left: 0;
+            margin: 1.5rem 0;
+        }
+
+        .article-body li.gallerybox {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.6rem;
+            font-family: var(--font-sans);
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        /* Infoboxen & Tabellen */
+        .article-body .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        .article-body table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            line-height: 1.45;
+            background-color: var(--surface-color);
+        }
+
+        .article-body table th,
+        .article-body table td {
+            border: 1px solid var(--border-color);
+            padding: 0.55rem 0.75rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .article-body table th {
+            background-color: var(--code-bg);
+            font-weight: 600;
+        }
+
+        /* Einzelnachweise & Fußnoten */
+        .article-body sup.reference {
+            font-family: var(--font-sans);
+            font-size: 0.72rem;
+            line-height: 0;
+        }
+
+        .article-body ol.references {
+            font-family: var(--font-sans);
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        footer {
+            margin-top: 3.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Kopfzeile mit Titel, Dark-Mode-Button und Suchfeld -->
+        <header>
+            <div class="top-bar">
+                <button type="button" id="brand-btn" class="brand" title="Zur Startseite">pediawiki</button>
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="Farbschema wechseln">Dunkel</button>
+            </div>
+
+            <form id="search-form" class="search-form" role="search">
+                <input
+                    type="search"
+                    id="search-input"
+                    class="search-input"
+                    placeholder="pediawiki durchsuchen..."
+                    aria-label="pediawiki durchsuchen"
+                    autocomplete="off"
+                >
+                <button type="submit" class="search-btn">Suchen</button>
+            </form>
+        </header>
+
+        <!-- Hauptbereich -->
+        <main>
+            <!-- Fehlermeldung -->
+            <div id="error-box" class="error-box hidden" role="alert"></div>
+
+            <!-- Ladezustand -->
+            <div id="loading-box" class="status-box hidden" aria-live="polite">Lade Inhalte…</div>
+
+            <!-- 1. Startseite -->
+            <section id="welcome-view" class="welcome-box">
+                <h1>pediawiki</h1>
+                <p>Die freie Enzyklopädie in einer ruhigen, schlichten Leseansicht ohne Ablenkung.</p>
+                <div class="suggestions">
+                    <button type="button" class="suggestion-chip" data-query="Bauhaus">Bauhaus</button>
+                    <button type="button" class="suggestion-chip" data-query="Sonnensystem">Sonnensystem</button>
+                    <button type="button" class="suggestion-chip" data-query="Buchdruck">Buchdruck</button>
+                    <button type="button" class="suggestion-chip" data-query="Alpen">Alpen</button>
+                </div>
+            </section>
+
+            <!-- 2. Suchergebnisse -->
+            <section id="results-view" class="hidden" aria-label="Suchergebnisse">
+                <div id="results-meta" class="results-meta"></div>
+                <ul id="results-list" class="results-list"></ul>
+            </section>
+
+            <!-- 3. Artikelansicht -->
+            <article id="article-view" class="hidden">
+                <nav class="article-nav">
+                    <button type="button" id="back-to-results-btn" class="back-btn hidden">← Zurück zu den Ergebnissen</button>
+                    <button type="button" id="back-history-btn" class="back-btn hidden">← Vorheriger Artikel</button>
+                </nav>
+
+                <h1 id="article-title" class="article-title"></h1>
+                <div id="article-content" class="article-body"></div>
+            </article>
+        </main>
+
+        <footer>
+            <span>pediawiki – Schlichte Leseansicht</span>
+            <span>Inhalte unter CC BY-SA 4.0</span>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // Exakte API-Basis-URL (darf niemals verändert werden)
+            const API_ENDPOINT = "https://de.wikipedia.org/w/api.php";
+
+            // Anwendungszustand
+            const state = {
+                lastQuery: "",
+                lastResults: [],
+                totalHits: 0,
+                articleStack: []
+            };
+
+            // DOM-Elemente
+            const brandBtn = document.getElementById("brand-btn");
+            const themeToggleBtn = document.getElementById("theme-toggle");
+            const searchForm = document.getElementById("search-form");
+            const searchInput = document.getElementById("search-input");
+
+            const errorBox = document.getElementById("error-box");
+            const loadingBox = document.getElementById("loading-box");
+            const welcomeView = document.getElementById("welcome-view");
+            const resultsView = document.getElementById("results-view");
+            const resultsMeta = document.getElementById("results-meta");
+            const resultsList = document.getElementById("results-list");
+            const articleView = document.getElementById("article-view");
+            const backToResultsBtn = document.getElementById("back-to-results-btn");
+            const backHistoryBtn = document.getElementById("back-history-btn");
+            const articleTitleEl = document.getElementById("article-title");
+            const articleContentEl = document.getElementById("article-content");
+
+            // =========================================================================
+            // 1. SICHERE TEXT-ERSETZUNG ("Wikipedia" -> "pediawiki")
+            // =========================================================================
+
+            /**
+             * Ersetzt jedes Vorkommen von "Wikipedia" (unabhängig von Groß-/Kleinschreibung)
+             * in reinen Zeichenketten durch "pediawiki".
+             */
+            function replaceWikiText(str) {
+                if (typeof str !== "string") return "";
+                return str.replace(/wikipedia/gi, "pediawiki");
+            }
+
+            /**
+             * Durchläuft ausschließlich Textknoten (NodeFilter.SHOW_TEXT) eines DOM-Baums
+             * und ersetzt /wikipedia/gi in node.nodeValue durch "pediawiki",
+             * ohne Attribute (src, href) oder HTML-Strukturen zu beschädigen.
+             */
+            function replaceWikiInDomTextNodes(rootElement) {
+                if (!rootElement) return;
+                const walker = document.createTreeWalker(
+                    rootElement,
+                    NodeFilter.SHOW_TEXT,
+                    null
+                );
+                let currentNode;
+                while ((currentNode = walker.nextNode())) {
+                    if (currentNode.nodeValue && /wikipedia/i.test(currentNode.nodeValue)) {
+                        currentNode.nodeValue = replaceWikiText(currentNode.nodeValue);
+                    }
+                }
+            }
+
+            // =========================================================================
+            // 2. DARK MODE UMSCHALTER
+            // =========================================================================
+
+            function initTheme() {
+                let savedTheme = null;
+                try {
+                    savedTheme = localStorage.getItem("pediawiki-theme");
+                } catch (e) {
+                    // Ignorieren, falls localStorage blockiert ist
+                }
+                if (savedTheme === "dark") {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    themeToggleBtn.textContent = "Hell";
+                } else {
+                    document.documentElement.removeAttribute("data-theme");
+                    themeToggleBtn.textContent = "Dunkel";
+                }
+            }
+
+            themeToggleBtn.addEventListener("click", function () {
+                const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+                if (isDark) {
+                    document.documentElement.removeAttribute("data-theme");
+                    themeToggleBtn.textContent = "Dunkel";
+                    try { localStorage.setItem("pediawiki-theme", "light"); } catch (e) {}
+                } else {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    themeToggleBtn.textContent = "Hell";
+                    try { localStorage.setItem("pediawiki-theme", "dark"); } catch (e) {}
+                }
+            });
+
+            // =========================================================================
+            // 3. ANSICHTEN STEUERN
+            // =========================================================================
+
+            function hideAllViews() {
+                errorBox.classList.add("hidden");
+                loadingBox.classList.add("hidden");
+                welcomeView.classList.add("hidden");
+                resultsView.classList.add("hidden");
+                articleView.classList.add("hidden");
+            }
+
+            function showLoading(message) {
+                hideAllViews();
+                loadingBox.textContent = replaceWikiText(message || "Lade Inhalte…");
+                loadingBox.classList.remove("hidden");
+            }
+
+            function showError(message) {
+                hideAllViews();
+                errorBox.textContent = replaceWikiText(message);
+                errorBox.classList.remove("hidden");
+            }
+
+            function showWelcome() {
+                hideAllViews();
+                searchInput.value = "";
+                state.lastQuery = "";
+                state.lastResults = [];
+                state.articleStack = [];
+                welcomeView.classList.remove("hidden");
+            }
+
+            // =========================================================================
+            // 4. SUCHE ÜBER API (action=query&list=search)
+            // =========================================================================
+
+            async function performSearch(query) {
+                const trimmed = query.trim();
+                if (!trimmed) return;
+
+                state.lastQuery = trimmed;
+                state.articleStack = [];
+                showLoading("Suche nach „" + trimmed + "“…");
+
+                const params = new URLSearchParams({
+                    action: "query",
+                    list: "search",
+                    format: "json",
+                    origin: "*",
+                    srlimit: "20",
+                    srsearch: trimmed
+                });
+
+                try {
+                    const response = await fetch(API_ENDPOINT + "?" + params.toString());
+                    if (!response.ok) {
+                        throw new Error("Netzwerkfehler (Status " + response.status + ")");
+                    }
+                    const data = await response.json();
+
+                    if (data.error) {
+                        throw new Error(data.error.info || "API-Fehler bei der Suche.");
+                    }
+
+                    const results = (data.query && data.query.search) ? data.query.search : [];
+                    const totalHits = (data.query && data.query.searchinfo) ? data.query.searchinfo.totalhits : results.length;
+
+                    state.lastResults = results;
+                    state.totalHits = totalHits;
+
+                    renderResults(trimmed, results, totalHits);
+                } catch (err) {
+                    showError("Die Suche konnte nicht durchgeführt werden. Bitte prüfe deine Internetverbindung. (" + err.message + ")");
+                }
+            }
+
+            function renderResults(query, results, totalHits) {
+                hideAllViews();
+
+                if (!results || results.length === 0) {
+                    showError("Keine Suchergebnisse für „" + query + "“ gefunden.");
+                    return;
+                }
+
+                resultsMeta.textContent = replaceWikiText(
+                    results.length + " von " + totalHits.toLocaleString("de-DE") + " Ergebnissen für „" + query + "“"
+                );
+                resultsList.innerHTML = "";
+
+                results.forEach(function (item) {
+                    const li = document.createElement("li");
+                    li.className = "result-item";
+
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "result-btn";
+                    btn.addEventListener("click", function () {
+                        loadArticle(item.title, false);
+                    });
+
+                    const titleEl = document.createElement("h2");
+                    titleEl.className = "result-title";
+                    titleEl.textContent = replaceWikiText(item.title);
+
+                    const snippetEl = document.createElement("p");
+                    snippetEl.className = "result-snippet";
+                    // Snippet enthält <span class="searchmatch"> Treffer-Markierungen
+                    snippetEl.innerHTML = (item.snippet || "") + "…";
+                    replaceWikiInDomTextNodes(snippetEl);
+
+                    btn.appendChild(titleEl);
+                    btn.appendChild(snippetEl);
+                    li.appendChild(btn);
+                    resultsList.appendChild(li);
+                });
+
+                resultsView.classList.remove("hidden");
+                window.scrollTo(0, 0);
+            }
+
+            // =========================================================================
+            // 5. ARTIKEL LADEN & BEREINIGEN (action=parse)
+            // =========================================================================
+
+            async function loadArticle(pageTitle, isBackNavigation) {
+                showLoading("Lade Artikel „" + pageTitle + "“…");
+
+                const params = new URLSearchParams({
+                    action: "parse",
+                    format: "json",
+                    origin: "*",
+                    prop: "text|displaytitle",
+                    redirects: "1",
+                    page: pageTitle
+                });
+
+                try {
+                    const response = await fetch(API_ENDPOINT + "?" + params.toString());
+                    if (!response.ok) {
+                        throw new Error("Netzwerkfehler (Status " + response.status + ")");
+                    }
+                    const data = await response.json();
+
+                    if (data.error) {
+                        throw new Error(data.error.info || "Artikel konnte nicht geladen werden.");
+                    }
+
+                    if (!data.parse || !data.parse.text) {
+                        throw new Error("Keine Artikelinhalte empfangen.");
+                    }
+
+                    const resolvedTitle = data.parse.title || pageTitle;
+                    const displayTitleHtml = data.parse.displaytitle || resolvedTitle;
+                    const rawHtml = data.parse.text["*"];
+
+                    if (!isBackNavigation) {
+                        if (state.articleStack[state.articleStack.length - 1] !== resolvedTitle) {
+                            state.articleStack.push(resolvedTitle);
+                        }
+                    }
+
+                    renderArticle(displayTitleHtml, rawHtml);
+                } catch (err) {
+                    showError("Der Artikel „" + pageTitle + "“ konnte nicht geladen werden. Bitte prüfe deine Internetverbindung. (" + err.message + ")");
+                }
+            }
+
+            /**
+             * Bereinigt das Artikel-HTML, korrigiert Bild-URLs, fängt interne Links ab
+             * und ersetzt sichtbare Textknoten sicher durch "pediawiki".
+             */
+            function buildCleanArticleFragment(rawHtml) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(rawHtml, "text/html");
+                const root = doc.body.querySelector(".mw-parser-output") || doc.body;
+
+                // 1. Störende Elemente, Styles und Skripte entfernen
+                const unwantedSelectors = [
+                    ".mw-editsection",
+                    ".navbox",
+                    ".vertical-navbox",
+                    ".metadata",
+                    ".ambox",
+                    ".tmbox",
+                    ".ombox",
+                    ".cmbox",
+                    ".fmbox",
+                    ".dmbox",
+                    ".imbox",
+                    ".sistersitebox",
+                    ".hatnote",
+                    ".magnify",
+                    ".mw-empty-elt",
+                    ".noprint",
+                    ".catlinks",
+                    "#toc",
+                    ".toc",
+                    "style",
+                    "script",
+                    "link"
+                ];
+
+                unwantedSelectors.forEach(function (selector) {
+                    root.querySelectorAll(selector).forEach(function (el) {
+                        el.remove();
+                    });
+                });
+
+                // 2. Inline-Styles auf Layout-Containern bereinigen, damit nichts aus dem Rahmen läuft
+                root.querySelectorAll("[style]").forEach(function (el) {
+                    el.removeAttribute("style");
+                });
+
+                // 3. Bilder korrigieren (//upload.wikimedia.org -> https://upload.wikimedia.org, srcset/lazy entfernen)
+                root.querySelectorAll("img").forEach(function (img) {
+                    let src = img.getAttribute("src") || img.getAttribute("data-src") || "";
+                    if (src.startsWith("//")) {
+                        src = "https:" + src;
+                    } else if (src.startsWith("/")) {
+                        src = "https://de.wikipedia.org" + src;
+                    }
+
+                    if (src) {
+                        img.setAttribute("src", src);
+                    }
+
+                    img.removeAttribute("srcset");
+                    img.removeAttribute("data-src");
+                    img.removeAttribute("data-srcset");
+                    img.removeAttribute("loading");
+                    img.removeAttribute("decoding");
+                });
+
+                // 4. Tabellen in scrollbare Wrapper packen, damit sie mobil sauber scrollbar sind
+                root.querySelectorAll("table").forEach(function (table) {
+                    if (table.parentElement && !table.parentElement.classList.contains("table-scroll")) {
+                        const wrapper = doc.createElement("div");
+                        wrapper.className = "table-scroll";
+                        table.parentNode.insertBefore(wrapper, table);
+                        wrapper.appendChild(table);
+                    }
+                });
+
+                // 5. Links aufbereiten: Interne /wiki/-Links abfangen, externe in neuem Tab öffnen
+                root.querySelectorAll("a").forEach(function (link) {
+                    const href = link.getAttribute("href") || "";
+
+                    // Sprungmarken innerhalb der Seite (z. B. Einzelnachweise)
+                    if (href.startsWith("#")) {
+                        link.dataset.anchor = href;
+                        return;
+                    }
+
+                    // Interne Artikel-Links (/wiki/...)
+                    if (href.startsWith("/wiki/")) {
+                        const rawTarget = href.slice(6).split("#")[0];
+                        let decodedTarget = rawTarget;
+                        try {
+                            decodedTarget = decodeURIComponent(rawTarget).replace(/_/g, " ");
+                        } catch (e) {
+                            decodedTarget = rawTarget.replace(/_/g, " ");
+                        }
+
+                        // Spezialseiten / Dateien nicht als Artikel laden
+                        if (/^(Datei|File|Kategorie|Category|Spezial|Special|Hilfe|Help|Portal|Vorlage|Template|Diskussion|Talk):/i.test(decodedTarget)) {
+                            link.setAttribute("href", "https://de.wikipedia.org" + href);
+                            link.setAttribute("target", "_blank");
+                            link.setAttribute("rel", "noopener noreferrer");
+                        } else {
+                            link.dataset.wikiPage = decodedTarget;
+                            link.setAttribute("href", "#");
+                            link.setAttribute("title", replaceWikiText(decodedTarget));
+                        }
+                        return;
+                    }
+
+                    // Relative API/Index-Links
+                    if (href.startsWith("/w/")) {
+                        link.setAttribute("href", "https://de.wikipedia.org" + href);
+                        link.setAttribute("target", "_blank");
+                        link.setAttribute("rel", "noopener noreferrer");
+                        return;
+                    }
+
+                    // Externe Links
+                    if (href.startsWith("http://") || href.startsWith("https://")) {
+                        link.setAttribute("target", "_blank");
+                        link.setAttribute("rel", "noopener noreferrer");
+                    }
+                });
+
+                // 6. Alle sichtbaren Textknoten durchlaufen ("Wikipedia" -> "pediawiki")
+                replaceWikiInDomTextNodes(root);
+
+                return root.innerHTML;
+            }
+
+            function renderArticle(displayTitleHtml, rawHtml) {
+                hideAllViews();
+
+                // Artikeltitel setzen und sichtbare Textknoten ersetzen
+                articleTitleEl.innerHTML = displayTitleHtml;
+                replaceWikiInDomTextNodes(articleTitleEl);
+
+                // Bereinigten Artikelinhalt setzen
+                articleContentEl.innerHTML = buildCleanArticleFragment(rawHtml);
+
+                // Zurück-Buttons aktualisieren
+                if (state.lastResults.length > 0) {
+                    backToResultsBtn.classList.remove("hidden");
+                } else {
+                    backToResultsBtn.classList.add("hidden");
+                }
+
+                if (state.articleStack.length > 1) {
+                    const prevTitle = state.articleStack[state.articleStack.length - 2];
+                    backHistoryBtn.textContent = "← " + replaceWikiText(prevTitle);
+                    backHistoryBtn.classList.remove("hidden");
+                } else {
+                    backHistoryBtn.classList.add("hidden");
+                }
+
+                articleView.classList.remove("hidden");
+                window.scrollTo(0, 0);
+            }
+
+            // =========================================================================
+            // 6. EVENT-LISTENER
+            // =========================================================================
+
+            brandBtn.addEventListener("click", showWelcome);
+
+            searchForm.addEventListener("submit", function (event) {
+                event.preventDefault();
+                performSearch(searchInput.value);
+            });
+
+            document.querySelectorAll(".suggestion-chip").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    const q = btn.getAttribute("data-query") || "";
+                    searchInput.value = q;
+                    performSearch(q);
+                });
+            });
+
+            backToResultsBtn.addEventListener("click", function () {
+                state.articleStack = [];
+                renderResults(state.lastQuery, state.lastResults, state.totalHits);
+            });
+
+            backHistoryBtn.addEventListener("click", function () {
+                if (state.articleStack.length > 1) {
+                    state.articleStack.pop();
+                    const previousTitle = state.articleStack[state.articleStack.length - 1];
+                    loadArticle(previousTitle, true);
+                }
+            });
+
+            // Klicks innerhalb des geladenen Artikels abfangen
+            articleContentEl.addEventListener("click", function (event) {
+                const link = event.target.closest("a");
+                if (!link) return;
+
+                // Interner Artikel-Link
+                if (link.dataset.wikiPage) {
+                    event.preventDefault();
+                    loadArticle(link.dataset.wikiPage, false);
+                    return;
+                }
+
+                // Anker-Link innerhalb des Artikels
+                if (link.dataset.anchor) {
+                    event.preventDefault();
+                    const id = link.dataset.anchor.slice(1);
+                    const targetEl = document.getElementById(id) || document.getElementsByName(id)[0];
+                    if (targetEl) {
+                        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                }
+            });
+
+            // Initialisierung starten
+            initTheme();
+        })();
+    </script>
+</body>
+</html>
